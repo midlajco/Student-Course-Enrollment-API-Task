@@ -24,7 +24,7 @@ const userSchema = new mongoose.Schema(
     },
     role: {
       type: String,
-      enum: ["stident,admin"],
+      enum: ["student", "admin"],
       default: "student",
     },
   },
@@ -34,6 +34,6 @@ const userSchema = new mongoose.Schema(
 );
 
 
-const userr =mongoose.model("User",userSchema);
+const user =mongoose.model("User",userSchema);
 
 module.exports =user;
