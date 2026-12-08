@@ -2,8 +2,9 @@ const express =require("express");
 
 const router =express.Router();
 
-const { RegisterUser } =require("../controllers/authController")
+const { RegisterUser,loginUser } =require("../controllers/authController")
 
-router.post("/register",RegisterUser)
+router.post("/register",RegisterUser);
+router.post("/login",loginUser);
 
 module.exports =router;
