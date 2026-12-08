@@ -1,5 +1,6 @@
-const e = require("express");
+const express = require("express");
 const User =require("../models/User");
+const RefreshToken = require("../models/RefreshToken");
 const bcrypt =require("bcryptjs");
 const jwt = require("jsonwebtoken");
 
@@ -119,6 +120,12 @@ const loginUser =async (req,res)=>{
             }
         );
 
+            await RefreshToken.create({
+            userId: user._id,
+            token: refreshToken,
+            expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
+        });
+
          return res.status(200).json({
             success: true,
             message: "Login successful",
@@ -131,6 +138,8 @@ const loginUser =async (req,res)=>{
                 role: user.role
             }
         });
+
+  
 
 
 
@@ -146,5 +155,94 @@ const loginUser =async (req,res)=>{
 
     }
 }
+const refreshAccessToken = async (req, res) => {
+    try {
+        const { refreshToken } = req.body;
 
-module.exports ={RegisterUser,loginUser}
+        // 1. Check if token is provided
+        if (!refreshToken) {
+            return res.status(400).json({
+                message: "Refresh token is required"
+            });
+        }
+
+        // 2. Find token in MongoDB
+        const storedToken = await RefreshToken.findOne({
+            token: refreshToken
+        });
+
+        if (!storedToken) {
+            return res.status(401).json({
+                message: "Invalid refresh token"
+            });
+        }
+
+        // 3. Verify token
+        const decoded = jwt.verify(
+            refreshToken,
+            process.env.JWT_REFRESH_SECRET
+        );
+
+        // 4. Delete old token
+        await RefreshToken.deleteOne({
+            _id: storedToken._id
+        });
+
+        // 5. Find user
+        const user = await User.findById(decoded.id);
+
+        if (!user) {
+            return res.status(401).json({
+                message: "User not found"
+            });
+        }
+
+        // 6. Generate new access token
+        const newAccessToken = jwt.sign(
+            {
+                id: user._id,
+                role: user.role
+            },
+            process.env.JWT_ACCESS_SECRET,
+            {
+                expiresIn: "15m"
+            }
+        );
+
+        // 7. Generate new refresh token
+        const newRefreshToken = jwt.sign(
+            {
+                id: user._id
+            },
+             process.env.JWT_REFRESH_SECRET,
+            {
+                expiresIn: "7d"
+            }
+        );
+
+        // 8. Save new refresh token
+        await RefreshToken.create({
+            userId: user._id,
+            token: newRefreshToken,
+            expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
+        });
+
+        // 9. Return new tokens
+        return res.status(200).json({
+            success: true,
+            message: "Tokens refreshed successfully",
+            accessToken: newAccessToken,
+            refreshToken: newRefreshToken
+        });
+
+    } catch (error) {
+        console.error(error);
+
+        return res.status(401).json({
+            success: false,
+            message: "Invalid or expired refresh token"
+        });
+    }
+};
+
+module.exports ={RegisterUser,loginUser,refreshAccessToken}
