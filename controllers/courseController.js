@@ -31,6 +31,12 @@ const createCourse = async (req, res) => {
         message: error.message,
       });
     }
+
+    return res.status(500).json({
+        success: false,
+        message: "Server error"
+    });
+    
   }
 };
 
