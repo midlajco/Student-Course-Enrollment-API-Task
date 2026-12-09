@@ -42,7 +42,12 @@ const createCourse = async (req, res) => {
 
 const getAllcourses = async (req, res) => {
   try {
-    const courses =await  Course.find();
+     
+    const {search} =req.query;
+
+    const courses =await  Course.find({
+      title:{$regex :search || "",$options:"i"}
+    });
 
     return res.status(200).json({
       success: true,
