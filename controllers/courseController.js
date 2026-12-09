@@ -33,30 +33,35 @@ const createCourse = async (req, res) => {
     }
 
     return res.status(500).json({
-        success: false,
-        message: "Server error"
+      success: false,
+      message: "Server error",
     });
-    
   }
 };
 
 const getAllcourses = async (req, res) => {
   try {
-     
-    const {search,instructor,tag,sort,order} =req.query;
+    const { search, instructor, tag, sort, order, page, limit } = req.query;
 
-    const courses =await  Course.find({
-      title:{$regex :search || "",$options:"i"},
-      ...(instructor ? {instructor} : {} ),
-      ...(tag?{tags:tag} : {}),
-    }).sort({
-        [sort || "createdAt" ] : order === "asc" ? 1 : -1
+    const skip = (Number(page || 1) - 1) * Number(limit || 10);
+
+    const courses = await Course.find({
+      title: { $regex: search || "", $options: "i" },
+      ...(instructor ? { instructor } : {}),
+      ...(tag ? { tags: tag } : {}),
+    })
+      .sort({
+        [sort || "createdAt"]: order === "asc" ? 1 : -1,
       })
+      .skip(skip)
+      .limit(Number(limit || 10))
     
+    
+
 
     return res.status(200).json({
       success: true,
-      count: (await courses).length,
+      count: ( courses).length,
       courses,
     });
   } catch (error) {
