@@ -43,12 +43,16 @@ const createCourse = async (req, res) => {
 const getAllcourses = async (req, res) => {
   try {
      
-    const {search,instructor} =req.query;
+    const {search,instructor,tag,sort,order} =req.query;
 
     const courses =await  Course.find({
       title:{$regex :search || "",$options:"i"},
-      ...(instructor ? {instructor} : {} )
-    });
+      ...(instructor ? {instructor} : {} ),
+      ...(tag?{tags:tag} : {}),
+    }).sort({
+        [sort || "createdAt" ] : order === "asc" ? 1 : -1
+      })
+    
 
     return res.status(200).json({
       success: true,
