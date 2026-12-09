@@ -54,14 +54,20 @@ const getAllcourses = async (req, res) => {
         [sort || "createdAt"]: order === "asc" ? 1 : -1,
       })
       .skip(skip)
-      .limit(Number(limit || 10))
-    
-    
+      .limit(Number(limit || 10));
 
+    const total = await Course.countDocuments({
+      title: { $regex: search || "", $options: "i" },
+      ...(instructor ? { instructor } : {}),
+      ...(tag ? { tags: tag } : {}),
+    });
 
     return res.status(200).json({
       success: true,
-      count: ( courses).length,
+      count: courses.length,
+      total,
+      page:Number(page || 1),
+      totalPages:Math.ceil(total/Number(limit|| 10)),
       courses,
     });
   } catch (error) {
