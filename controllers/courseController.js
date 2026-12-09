@@ -43,10 +43,11 @@ const createCourse = async (req, res) => {
 const getAllcourses = async (req, res) => {
   try {
      
-    const {search} =req.query;
+    const {search,instructor} =req.query;
 
     const courses =await  Course.find({
-      title:{$regex :search || "",$options:"i"}
+      title:{$regex :search || "",$options:"i"},
+      ...(instructor ? {instructor} : {} )
     });
 
     return res.status(200).json({
